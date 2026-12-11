@@ -49,6 +49,22 @@ cp -a "$HOME/.var/app/com.beavernotes.beavernotes/config/Beaver Notes" \
       "$HOME/.config/Otter Notes"
 ```
 
+## Linux GPU note
+
+Every Linux build starts with `--disable-gpu-sandbox`, set in
+`packages/main/src/index.js`. Without it, the GPU process fails to start on
+some systems, and the app closes before a window shows. Hardware acceleration
+stays on.
+
+Why this is acceptable here:
+
+- The renderer sandbox is separate and does not change.
+- Chromium leaves the GPU process unsandboxed on Linux with X11 anyway
+  (`docs/security/process-sandboxes-by-platform.md`).
+- Notes are local files. The app does not browse the open web.
+
+Do not add `--no-sandbox`. That switch turns off the renderer sandbox too.
+
 ## Credits
 
 Otter Notes is built on [Beaver Notes](https://github.com/Beaver-Notes/Beaver-Notes)
