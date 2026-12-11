@@ -8,8 +8,8 @@ const path = require('path');
  * @see https://www.electron.build/configuration/configuration
  */
 const electronBuilderConfig = {
-  appId: 'com.danielerolli.beaver-notes',
-  productName: 'Beaver Notes',
+  appId: 'io.github.kimodelle.otter-notes',
+  productName: 'Otter Notes',
   asar: true,
   asarUnpack: ['**/*.node'],
   files: [
@@ -33,8 +33,8 @@ const electronBuilderConfig = {
   fileAssociations: [
     {
       ext: 'bea',
-      name: 'Beaver Notes',
-      description: 'Beaver Notes File',
+      name: 'Otter Notes',
+      description: 'Otter Notes File',
       icon: 'buildResources/icon.ico',
       mimeType: 'application/x-beaver-notes',
     },
@@ -63,7 +63,7 @@ const electronBuilderConfig = {
       { target: 'deb', arch: ['x64', 'arm64'] },
       { target: 'tar.gz', arch: ['x64', 'arm64'] },
     ],
-    maintainer: 'Daniele Rolli <danielerolli@proton.me>',
+    maintainer: 'Otter Notes contributors <kimodelle@users.noreply.github.com>',
     category: 'Productivity',
   },
 
@@ -80,7 +80,7 @@ const electronBuilderConfig = {
     oneClick: true,
     installerIcon: 'buildResources/icon.ico',
     uninstallerIcon: 'buildResources/icon.ico',
-    uninstallDisplayName: 'Beaver-Notes',
+    uninstallDisplayName: 'Otter Notes',
     license: 'LICENSE',
     allowToChangeInstallationDirectory: false,
   },

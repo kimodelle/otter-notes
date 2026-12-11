@@ -5,6 +5,8 @@ import { dialog } from 'electron';
 
 const { localStorage } = browserStorage;
 
+const UPDATES_ENABLED = false;
+
 export class AutoUpdater {
   constructor() {
     this.autoUpdateEnabled = true;
@@ -23,6 +25,16 @@ export class AutoUpdater {
   async initialize(windowManager) {
     if (process.env.MODE === 'development') {
       return; // Skip updater in dev
+    }
+
+    // Otter Notes has no update server. Keep the updater off, so the app
+    // never installs an upstream Beaver Notes 5.x build over this one.
+    if (!UPDATES_ENABLED) {
+      this.windowManager = windowManager;
+      this.registerIPCHandlers();
+      this.autoUpdateEnabled = false;
+      console.log('[Updater] Updates are disabled in this fork.');
+      return;
     }
 
     this.windowManager = windowManager;
@@ -230,6 +242,10 @@ export class AutoUpdater {
   }
 
   async checkForUpdates() {
+    if (!UPDATES_ENABLED) {
+      return { success: false, error: 'Updates are disabled in this build.' };
+    }
+
     if (!this.isChecking && !this.isDownloading) {
       this.isChecking = true;
       try {

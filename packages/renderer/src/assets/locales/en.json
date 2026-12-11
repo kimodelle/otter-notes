@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes was developed with love ❤️ in a rainy cottage in Northern Italy.",
+    "description": "Otter Notes is a community fork of Beaver Notes 4.x. Your notes stay on your device.",
     "donate": "Donate",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Version",
     "website": "Website"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Please select a sync path first.",
     "enable": "Enable",
     "encryptPasswd": "Encrypt with password",
-    "encryptionMessage": "Beaver Notes uses AES-128 through crypto-es",
+    "encryptionMessage": "Otter Notes uses AES-128 through crypto-es",
     "enterNewPassword": "Enter new password",
     "exportData": "Export data",
     "exportMessage": "Notes is exported in",

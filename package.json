@@ -1,20 +1,20 @@
 {
-  "name": "Beaver-notes",
-  "productName": "Beaver Notes",
+  "name": "otter-notes",
+  "productName": "Otter Notes",
   "type": "module",
   "private": false,
   "version": "4.4.0",
   "author": "Daniele Rolli",
-  "description": "Your Personal Note-Taking Haven for Privacy and Efficiency",
+  "description": "Otter Notes: a community fork of Beaver Notes 4.x. Private, local-first notes",
   "license": "MIT",
   "engines": {
     "node": ">=v16.20.1",
     "npm": ">=8.19"
   },
-  "homepage": "https://beavernotes.com",
+  "homepage": "https://github.com/kimodelle/otter-notes",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Beaver-Notes/Beaver-Notes"
+    "url": "https://github.com/kimodelle/otter-notes"
   },
   "main": "packages/main/dist/index.cjs",
   "scripts": {

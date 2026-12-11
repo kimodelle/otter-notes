@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes, Kuzey İtalya'da yağmurlu bir kulübede sevgi ❤️ ile geliştirildi.",
+    "description": "Otter Notes, Kuzey İtalya'da yağmurlu bir kulübede sevgi ❤️ ile geliştirildi.",
     "donate": "Bağış",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Sürüm",
     "website": "Website"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Önce eşitleme dosya konumunu seçin.",
     "enable": "Aktifleştir",
     "encryptPasswd": "Şifreniz ile şifreleyin",
-    "encryptionMessage": "Beaver Notes crypto-es aracılığıyla AES-128 kullanır",
+    "encryptionMessage": "Otter Notes crypto-es aracılığıyla AES-128 kullanır",
     "enterNewPassword": "Yeni şifre girin",
     "exportData": "Veriyi dışa aktar",
     "exportMessage": "Notlar dışa aktarıldı",

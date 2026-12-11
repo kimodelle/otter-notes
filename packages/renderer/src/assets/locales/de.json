@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes wurde mit Liebe ❤️ in einer verregneten Hütte in Norditalien entwickelt.",
+    "description": "Otter Notes ist eine Community-Weiterentwicklung von Beaver Notes 4.x. Deine Notizen bleiben auf deinem Gerät.",
     "donate": "Spenden",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Version",
     "website": "Website"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Bitte wählen Sie zuerst einen Synchronisationspfad aus.",
     "enable": "Aktivieren",
     "encryptPasswd": "Mit Passwort verschlüsseln",
-    "encryptionMessage": "Beaver Notes verwendet AES-128 mit Crypto-es",
+    "encryptionMessage": "Otter Notes verwendet AES-128 mit Crypto-es",
     "enterNewPassword": "Neues Passwort eingeben",
     "exportData": "Daten exportieren",
     "exportMessage": "Notizen exportiert nach",

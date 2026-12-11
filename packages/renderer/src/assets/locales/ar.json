@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "تم تطوير Beaver Notes بحب ❤️ في كوخ ممطر في شمال إيطاليا.",
+    "description": "تم تطوير Otter Notes بحب ❤️ في كوخ ممطر في شمال إيطاليا.",
     "donate": "تبرع",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "الإصدار",
     "website": "الموقع الإلكتروني"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "يرجى اختيار مسار المزامنة أولاً.",
     "enable": "تمكين",
     "encryptPasswd": "تشفير بكلمة مرور",
-    "encryptionMessage": "يستخدم Beaver Notes تشفير AES-128 عبر crypto-es",
+    "encryptionMessage": "يستخدم Otter Notes تشفير AES-128 عبر crypto-es",
     "enterNewPassword": "أدخل كلمة مرور جديدة",
     "exportData": "تصدير البيانات",
     "exportMessage": "تم تصدير الملاحظات في",

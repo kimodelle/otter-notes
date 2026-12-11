@@ -2,7 +2,7 @@
 import path from 'path';
 import { app } from 'electron';
 import store from './store';
-import { copySync, removeSync, existsSync } from 'fs-extra';
+import { copySync, existsSync } from 'fs-extra';
 import { WindowManager } from './modules/window-manager.js';
 import { ProtocolManager } from './modules/protocol-manager.js';
 import { IPCHandlers } from './modules/ipc-handlers.js';
@@ -10,23 +10,32 @@ import { AutoUpdater } from './modules/auto-updater.js';
 import { MenuManager } from './modules/menu-manager.js';
 import { FileHandler } from './modules/file-handler.js';
 
-// Migrate old data directory from "Beaver-notes" to "Beaver Notes"
-// !!! To be removed in future versions !!!
+const APP_DIR_NAME = 'Otter Notes';
+
+// Copy data from older builds ("Beaver-notes", "Beaver Notes") on first start.
+// The old folders are kept, so a copy is always possible.
 async function migrateOldData() {
   const base = app.getPath('appData');
-  const oldDir = path.join(base, 'Beaver-notes');
-  const newDir = path.join(base, 'Beaver Notes');
+  const newDir = path.join(base, APP_DIR_NAME);
+  const legacyDirs = [
+    path.join(base, 'Beaver-notes'),
+    path.join(base, 'Beaver Notes'),
+  ];
 
   store.settings.set('dataDir', newDir);
 
-  if (existsSync(oldDir)) {
-    try {
-      copySync(oldDir, newDir, { overwrite: true });
-      removeSync(oldDir);
-      console.log('[Migration] Old data migrated successfully.');
-    } catch (e) {
-      console.error('[Migration] Failed:', e);
-    }
+  if (existsSync(path.join(newDir, 'config.json'))) return;
+
+  const source = legacyDirs.find(
+    (dir) => dir !== newDir && existsSync(path.join(dir, 'config.json'))
+  );
+  if (!source) return;
+
+  try {
+    copySync(source, newDir, { overwrite: false });
+    console.log(`[Migration] Copied data from ${source}`);
+  } catch (e) {
+    console.error('[Migration] Failed:', e);
   }
 }
 
@@ -88,7 +97,7 @@ class Application {
   }
 }
 
-app.setName('Beaver Notes');
+app.setName(APP_DIR_NAME);
 
 let pendingFilePath = null;
 app.on('open-file', (event, filePath) => {

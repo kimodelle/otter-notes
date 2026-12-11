@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "O Beaver Notes foi desenvolvido com amor ❤️ em uma cabana chuvosa no norte da Itália.",
+    "description": "O Otter Notes foi desenvolvido com amor ❤️ em uma cabana chuvosa no norte da Itália.",
     "donate": "Doar",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Versão",
     "website": "Site"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Selecione primeiro um caminho para a sincronização.",
     "enable": "Habilitar",
     "encryptPasswd": "Criptografar com senha",
-    "encryptionMessage": "Beaver Notes usa AES-128 por meio de crypto-es",
+    "encryptionMessage": "Otter Notes usa AES-128 por meio de crypto-es",
     "enterNewPassword": "Digite a nova senha",
     "exportData": "Exportar dados",
     "exportMessage": "As notas foram exportadas para a pasta",

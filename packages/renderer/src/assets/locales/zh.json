@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes 带着爱 ❤️ 开发于意大利北部的一座雨屋中。",
+    "description": "Otter Notes 带着爱 ❤️ 开发于意大利北部的一座雨屋中。",
     "donate": "捐献",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "版本号",
     "website": "网址"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "请先选择同步路径。",
     "enable": "启用",
     "encryptPasswd": "使用密码加密",
-    "encryptionMessage": "Beaver Notes 采用 crypto-es 的 AES-128 算法加密",
+    "encryptionMessage": "Otter Notes 采用 crypto-es 的 AES-128 算法加密",
     "enterNewPassword": "输入新密码",
     "exportData": "导出数据",
     "exportMessage": "笔记导出到",

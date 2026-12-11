@@ -199,7 +199,7 @@ export default {
 
       promises.then(() => {
         const note = noteStore.notes.find(
-          ({ title }) => title === 'Welcome to Beaver Notes'
+          ({ title }) => title === 'Welcome to Otter Notes'
         );
 
         if (note) router.push(`/note/${note.id}`);

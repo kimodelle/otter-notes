@@ -434,7 +434,7 @@ export default {
           data = AES.encrypt(JSON.stringify(data), state.password).toString();
         }
 
-        const folderName = dayjs().format('[Beaver Notes] YYYY-MM-DD');
+        const folderName = dayjs().format('[Otter Notes] YYYY-MM-DD');
         const folderPath = path.join(filePaths[0], folderName);
 
         const containsGvfs = folderPath.includes('gvfs');

@@ -14,7 +14,7 @@ export class AppHandlers {
       version: app.getVersion(),
     }));
 
-    app.setAppUserModelId('com.beavernotes.beavernotes');
+    app.setAppUserModelId('io.github.kimodelle.otter-notes');
 
     ipcMain.answerRenderer('app:notification', ({ title, body }) => {
       new Notification({ title, body }).show();

@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes được phát triển bằng tình yêu ❤️ trong một ngôi nhà nhỏ mưa gió ở miền Bắc nước Ý.",
+    "description": "Otter Notes được phát triển bằng tình yêu ❤️ trong một ngôi nhà nhỏ mưa gió ở miền Bắc nước Ý.",
     "donate": "Quyên tặng",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Phiên bản",
     "website": "Website"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Trước tiên hãy chọn đường dẫn đồng bộ hoá.",
     "enable": "Bật",
     "encryptPasswd": "Mã hoá bằng mật khẩu",
-    "encryptionMessage": "Beaver Notes sử dụng AES-128 thông qua crypto-es",
+    "encryptionMessage": "Otter Notes sử dụng AES-128 thông qua crypto-es",
     "enterNewPassword": "Nhập mật khẩu mới",
     "exportData": "Xuất dữ liệu",
     "exportMessage": "Ghi chú được xuất vào",

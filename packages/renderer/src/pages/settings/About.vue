@@ -96,17 +96,17 @@ export default {
     const links = [
       {
         name: 'website',
-        url: 'https://www.beavernotes.com',
+        url: 'https://github.com/kimodelle/otter-notes',
         icon: 'riGlobalLine',
       },
       {
         name: 'github',
-        url: 'https://github.com/Daniele-rolli/Beaver-Notes',
+        url: 'https://github.com/kimodelle/otter-notes',
         icon: 'riGithubFill',
       },
       {
         name: 'donate',
-        url: 'https://www.buymeacoffee.com/beavernotes',
+        url: 'https://github.com/Beaver-Notes/Beaver-Notes',
         icon: 'riCupLine',
       },
     ];

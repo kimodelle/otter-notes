@@ -1,9 +1,9 @@
 {
   "about": {
-    "description": "Beaver Notes is ontwikeld met lievde ❤️ in een regenachtige hut in Noord-Italië.",
+    "description": "Otter Notes is ontwikeld met lievde ❤️ in een regenachtige hut in Noord-Italië.",
     "donate": "Doneer",
     "github": "GitHub",
-    "title": "Beaver Notes",
+    "title": "Otter Notes",
     "versionLabel": "Versie",
     "website": "Website"
   },
@@ -252,7 +252,7 @@
     "emptyPathWarn": "Selecteer eerst een pad voor synchronisatie.",
     "enable": "Inschakelen",
     "encryptPasswd": "Versleutel met wachtwoord",
-    "encryptionMessage": "Beaver Notes gebruikt AES-128 via crypto-es",
+    "encryptionMessage": "Otter Notes gebruikt AES-128 via crypto-es",
     "enterNewPassword": "Voer nieuw wachtwoord in",
     "exportData": "Exporteer data",
     "exportMessage": "Notities zijn geëxporteerd naar",
