@@ -56,7 +56,7 @@ const electronBuilderConfig = {
   },
 
   linux: {
-    icon: 'icon.png',
+    icon: 'buildResources/icons',
     artifactName: 'otter-notes-${version}-${arch}.${ext}',
     target: [
       { target: 'AppImage', arch: ['x64', 'arm64'] },

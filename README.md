@@ -29,6 +29,10 @@ For a `.deb`, use the same command with `--linux deb`, or add `deb` to the
 target list. The `.deb` target needs `libcrypt.so.1` inside the build tool
 (`libxcrypt-compat` on Arch and Artix). On a Debian host it works directly.
 
+For a `.rpm`, add `--linux rpm`. This needs `rpmbuild` (`rpm-tools` on Arch and
+Artix). The `fpm` tool inside electron-builder 24 fails with rpm 6, because the
+build root changed. Build the `.rpm` with `rpmbuild` and a spec file instead.
+
 ## Where your notes live
 
 | Build | Folder |
