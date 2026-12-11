@@ -97,9 +97,12 @@ class Application {
   }
 }
 
-// On some Linux systems the GPU process cannot start under the default
-// sandbox. The window then never shows and the app exits. Turning off the GPU
-// sandbox only keeps hardware acceleration and the rest of the sandbox.
+// Rule for all Linux builds: turn off the GPU sandbox.
+// On some systems the GPU process cannot start under Chromium's sandbox. The
+// window then never opens and the app exits. Hardware acceleration stays on,
+// and so does the rest of the sandbox. Chromium runs the GPU process without a
+// sandbox on Linux with X11 for the same reason. See "Linux GPU note" in
+// README.md.
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-gpu-sandbox');
 }

@@ -38,6 +38,18 @@
   <url type="bugtracker">https://github.com/kimodelle/otter-notes/issues</url>
   <url type="vcs-browser">https://github.com/kimodelle/otter-notes</url>
   <releases>
+    <release version="4.4.1" date="2026-12-11">
+      <url type="details">https://github.com/kimodelle/otter-notes/releases/tag/v4.4.1</url>
+      <description>
+        <p>First community build.</p>
+        <ul>
+          <li>New name, app id and otter icons</li>
+          <li>Linux start fix: the GPU sandbox is off in every build</li>
+          <li>Auto-updater is off</li>
+          <li>Faster AppImage start</li>
+        </ul>
+      </description>
+    </release>
     <release version="4.4.0" date="2026-03-28">
       <url type="details">https://github.com/kimodelle/otter-notes/releases/tag/4.4.0</url>
       <description>
