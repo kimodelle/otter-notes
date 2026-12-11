@@ -4,7 +4,10 @@
   "type": "module",
   "private": false,
   "version": "4.4.0",
-  "author": "Daniele Rolli",
+  "author": {
+    "name": "Otter Notes contributors",
+    "email": "kimodelle@users.noreply.github.com"
+  },
   "description": "Otter Notes: a community fork of Beaver Notes 4.x. Private, local-first notes",
   "license": "MIT",
   "engines": {
