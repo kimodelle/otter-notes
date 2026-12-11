@@ -97,6 +97,13 @@ class Application {
   }
 }
 
+// On some Linux systems the GPU process cannot start under the default
+// sandbox. The window then never shows and the app exits. Turning off the GPU
+// sandbox only keeps hardware acceleration and the rest of the sandbox.
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('disable-gpu-sandbox');
+}
+
 app.setName(APP_DIR_NAME);
 
 let pendingFilePath = null;

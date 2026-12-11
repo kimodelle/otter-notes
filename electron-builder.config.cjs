@@ -27,7 +27,9 @@ const electronBuilderConfig = {
     '!**/scripts{,/**}',
     '!**/.*/**',
   ],
-  compression: 'maximum',
+  // "normal" keeps the AppImage on gzip. With "maximum" (xz) the squashfs
+  // decompresses slowly through FUSE, and the app takes minutes to start.
+  compression: 'normal',
   extraMetadata: { version: packageJSON.version },
   directories: { output: 'dist', buildResources: 'buildResources' },
   fileAssociations: [
