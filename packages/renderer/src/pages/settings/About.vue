@@ -18,6 +18,16 @@
       <p class="text-base">
         {{ translations.about.description || '-' }}
       </p>
+      <p class="text-sm text-neutral-500 dark:text-neutral-400">
+        Maintained by
+        <a
+          href="https://github.com/kimodelle"
+          target="_blank"
+          rel="noopener"
+          class="underline hover:text-gray-900 dark:hover:text-white"
+          >kimodelle</a
+        >. Based on Beaver Notes by Daniele Rolli and contributors. License: MIT.
+      </p>
     </section>
 
     <!-- Version Info & Update Status -->
@@ -79,7 +89,7 @@
         class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-white transition"
       >
         <v-remixicon :name="link.icon" />
-        <span>{{ translations.about[link.name] || '-' }}</span>
+        <span>{{ link.label }}</span>
       </a>
     </section>
   </div>
@@ -93,21 +103,25 @@ import { useAppStore } from '@/store/app';
 export default {
   setup() {
     const appStore = useAppStore();
+    const repoUrl = 'https://github.com/kimodelle/otter-notes';
     const links = [
       {
-        name: 'website',
-        url: 'https://github.com/kimodelle/otter-notes',
-        icon: 'riGlobalLine',
-      },
-      {
         name: 'github',
-        url: 'https://github.com/kimodelle/otter-notes',
+        label: 'Source code',
+        url: repoUrl,
         icon: 'riGithubFill',
       },
       {
-        name: 'donate',
+        name: 'issues',
+        label: 'Report a bug',
+        url: `${repoUrl}/issues`,
+        icon: 'riBugLine',
+      },
+      {
+        name: 'upstream',
+        label: 'Upstream project',
         url: 'https://github.com/Beaver-Notes/Beaver-Notes',
-        icon: 'riCupLine',
+        icon: 'riGitBranchLine',
       },
     ];
 

@@ -65,6 +65,12 @@ Why this is acceptable here:
 
 Do not add `--no-sandbox`. That switch turns off the renderer sandbox too.
 
+## Backlog
+
+`docs/upstream-bugs.md` lists the 161 issues reported against Beaver Notes 4.x
+before the v5 rewrite, grouped by area. Check it before you change a feature.
+`AGENTS.md` tells helpers and agents to use it.
+
 ## Credits
 
 Otter Notes is built on [Beaver Notes](https://github.com/Beaver-Notes/Beaver-Notes)
