@@ -2,6 +2,22 @@
 
 Otter Notes is a fork of Beaver Notes 4.x (Electron).
 
+## 4.4.2 — 2026-12-11
+
+### Added
+- Update check against GitHub releases. The app asks
+  `api.github.com/repos/kimodelle/otter-notes/releases/latest` on start and
+  every 24 hours. When a newer version exists, a prompt offers the download
+  page, Later, or "Don't tell me again" for that version. The app never
+  installs an update by itself.
+- Maintainer switch: `OTTER_NOTES_DISABLE_UPDATES=1` turns the check off. The
+  app then makes no request to GitHub, and the About page says updates come
+  from the package manager. Flatpak builds are off by default.
+- About page shows the repo, the bug tracker and the upstream project.
+
+### Changed
+- Updates run on our own repository, not on the Beaver Notes feed.
+
 ## 4.4.1 — 2026-12-11
 
 First community build.

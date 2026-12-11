@@ -40,10 +40,16 @@
           <p class="text-lg font-semibold">
             {{ state.version }}
           </p>
+          <p
+            v-if="state.updateStatus"
+            class="text-sm text-neutral-500 dark:text-neutral-400"
+          >
+            {{ state.updateStatus }}
+          </p>
         </div>
 
         <!-- Update Status Button -->
-        <div class="flex items-center gap-3">
+        <div v-if="!state.updatesDisabled" class="flex items-center gap-3">
           <ui-button
             class="flex items-center justify-center w-10 h-10 transition-all duration-300"
             :disabled="state.isProcessing"
@@ -56,11 +62,17 @@
             />
           </ui-button>
         </div>
+        <p v-else class="text-sm text-neutral-500 dark:text-neutral-400">
+          Updates come from your package manager.
+        </p>
       </div>
     </div>
 
     <!-- Auto Update Switch -->
-    <section class="flex items-center justify-between p-4">
+    <section
+      v-if="!state.updatesDisabled"
+      class="flex items-center justify-between p-4"
+    >
       <div>
         <p class="text-base font-semibold">
           {{ translations.settings.autoUpdate || 'Auto Update' }}
@@ -132,6 +144,7 @@ export default {
       updateStatus: null,
       updateProgress: null,
       updateStatusType: 'idle',
+      updatesDisabled: false,
     });
 
     const checkForUpdates = async () => {
@@ -150,24 +163,24 @@ export default {
       }
     };
 
-    const downloadUpdate = async () => {
+    const openUpdatePage = async () => {
       if (state.isProcessing) return;
       state.isProcessing = true;
-      state.updateStatus = 'Downloading...';
-      state.updateStatusType = 'downloading';
+      state.updateStatus = 'Opening the download page...';
 
       try {
-        await window.electron?.ipcRenderer?.callMain('download-update');
+        await window.electron?.ipcRenderer?.callMain('open-update-page');
       } catch (e) {
-        state.updateStatus = 'Download error';
+        state.updateStatus = 'Could not open the page';
         state.updateStatusType = 'error';
+      } finally {
+        state.isProcessing = false;
       }
     };
 
-    const installUpdate = () =>
-      window.electron?.ipcRenderer
-        ?.callMain('install-update')
-        .catch(console.error);
+    const downloadUpdate = openUpdatePage;
+
+    const installUpdate = openUpdatePage;
 
     const handleUpdateAction = () => {
       const type = state.updateStatusType;
@@ -199,8 +212,6 @@ export default {
         state.updateStatusType = data.type;
         state.isProcessing = ['checking', 'downloading'].includes(data.type);
         if (data.type !== 'downloading') state.updateProgress = null;
-        if (data.type === 'available' && state.autoUpdateEnabled)
-          setTimeout(downloadUpdate, 1000);
         return 'received';
       });
 
@@ -240,16 +251,21 @@ export default {
       setupListeners();
       const ipc = window.electron?.ipcRenderer;
       if (ipc) {
+        let info = null;
         try {
           Object.assign(state, await ipc.callMain('app:info'));
-          state.autoUpdateEnabled = await ipc.callMain(
-            'get-auto-update-status'
-          );
+          info = await ipc.callMain('get-update-info');
+          state.autoUpdateEnabled = Boolean(info?.autoUpdateEnabled);
+          state.updatesDisabled = Boolean(info?.updatesDisabled);
         } catch (e) {
           console.error('IPC error:', e);
         }
 
-        if (state.autoUpdateEnabled) setTimeout(checkForUpdates, 2000);
+        // Show the result of the start-up check without a second request.
+        if (info?.availableVersion) {
+          state.updateStatus = `Update available: ${info.availableVersion}`;
+          state.updateStatusType = 'available';
+        }
       }
     });
 

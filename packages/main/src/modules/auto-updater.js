@@ -1,46 +1,125 @@
 import * as browserStorage from 'electron-browser-storage';
-import { autoUpdater } from 'electron-updater';
 import { ipcMain } from 'electron-better-ipc';
-import { dialog } from 'electron';
+import { app, dialog, net, shell } from 'electron';
 
 const { localStorage } = browserStorage;
 
-const UPDATES_ENABLED = false;
+const REPO = 'kimodelle/otter-notes';
+const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
+const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`;
+const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Why updates can be off. Distro maintainers set the env var so that users only
+ * update through the distribution repository. Flatpak builds update through
+ * `flatpak update`, so they are off by default.
+ * @returns {null|'env'|'flatpak'} null when updates are allowed
+ */
+function updatesDisabledReason() {
+  if (process.env.OTTER_NOTES_DISABLE_UPDATES === '1') return 'env';
+  if (process.env.FLATPAK_ID) return 'flatpak';
+  return null;
+}
+
+/** Compare "1.2.3" or "v1.2.3" strings. Pre-release tags count as older. */
+function isNewerVersion(remote, local) {
+  const parse = (value) =>
+    String(value)
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .map((part) => parseInt(part, 10) || 0);
+
+  const a = parse(remote);
+  const b = parse(local);
+
+  for (let i = 0; i < Math.max(a.length, b.length, 3); i += 1) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+
+  return false;
+}
+
+function fetchLatestRelease() {
+  return new Promise((resolve, reject) => {
+    const request = net.request({ url: RELEASE_API, method: 'GET' });
+    request.setHeader('Accept', 'application/vnd.github+json');
+    request.setHeader('User-Agent', `Otter-Notes/${app.getVersion()}`);
+    request.setHeader('Cache-Control', 'no-cache');
+
+    let body = '';
+    const timer = setTimeout(() => {
+      request.abort();
+      reject(new Error('Update check timed out'));
+    }, 15000);
+
+    request.on('response', (response) => {
+      if (response.statusCode !== 200) {
+        response.on('data', () => {});
+        response.on('end', () => {
+          clearTimeout(timer);
+          reject(new Error(`GitHub returned ${response.statusCode}`));
+        });
+        return;
+      }
+
+      response.on('data', (chunk) => {
+        body += chunk.toString();
+      });
+      response.on('end', () => {
+        clearTimeout(timer);
+        try {
+          resolve(JSON.parse(body));
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+
+    request.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+
+    request.end();
+  });
+}
 
 export class AutoUpdater {
   constructor() {
     this.autoUpdateEnabled = true;
+    this.updatesDisabledReason = updatesDisabledReason();
     this.isChecking = false;
     this.isDownloading = false;
-    this.pendingQuit = false;
-    this.currentVersion = null;
+    this.currentVersion = app.getVersion();
     this.availableVersion = null;
-    this.pendingBannerData = null;
+    this.releaseUrl = null;
+    this.checkTimer = null;
+    this.promptedVersion = null;
   }
 
   get isBusy() {
-    return this.isChecking || this.isDownloading;
+    return this.isChecking;
+  }
+
+  get updatesDisabled() {
+    return Boolean(this.updatesDisabledReason);
   }
 
   async initialize(windowManager) {
-    if (process.env.MODE === 'development') {
-      return; // Skip updater in dev
-    }
+    this.windowManager = windowManager;
+    this.registerIPCHandlers();
 
-    // Otter Notes has no update server. Keep the updater off, so the app
-    // never installs an upstream Beaver Notes 5.x build over this one.
-    if (!UPDATES_ENABLED) {
-      this.windowManager = windowManager;
-      this.registerIPCHandlers();
+    if (process.env.MODE === 'development') return;
+
+    if (this.updatesDisabled) {
       this.autoUpdateEnabled = false;
-      console.log('[Updater] Updates are disabled in this fork.');
+      console.log(
+        `[Updater] Updates are off (${this.updatesDisabledReason}). The package manager owns updates.`
+      );
       return;
     }
-
-    this.windowManager = windowManager;
-    this.setupEventListeners();
-    this.registerIPCHandlers();
-    this.setupAppCloseHandlers();
 
     try {
       const stored = await localStorage.getItem('autoUpdateEnabled');
@@ -50,171 +129,47 @@ export class AutoUpdater {
     }
 
     if (this.autoUpdateEnabled) {
-      setTimeout(() => {
-        this.checkForUpdates();
-      }, 3000);
-    }
-  }
-
-  setupAppCloseHandlers() {
-    const window = this.windowManager.getWindow();
-    if (window) {
-      window.on('close', async (event) => {
-        if (this.isDownloading) {
-          event.preventDefault();
-          this.pendingQuit = true;
-
-          const selectedLanguage =
-            localStorage.getItem('selectedLanguage') || 'en';
-          const translations = await this.getTranslations(selectedLanguage);
-
-          await dialog.showMessageBox(window, {
-            type: 'info',
-            buttons: ['OK'],
-            message: translations.settings.updateTitle,
-            detail: translations.settings.updateDescription,
-          });
-        }
-      });
-    }
-  }
-
-  setupEventListeners() {
-    autoUpdater.on('checking-for-update', () => {
-      this.isChecking = true;
-      this.isDownloading = false;
-      this.sendUpdateStatus('Checking for updates...', 'checking');
-    });
-
-    autoUpdater.on('update-available', (info) => {
-      this.isChecking = false;
-      this.availableVersion = info.version;
-      this.sendUpdateStatus(`Update available: ${info.version}`, 'available', {
-        version: info.version,
-      });
-    });
-
-    autoUpdater.on('update-not-available', (info) => {
-      this.isChecking = false;
-      this.currentVersion = info.version;
-      this.sendUpdateStatus('You have the latest version', 'not-available', {
-        version: info.version,
-      });
-    });
-
-    autoUpdater.on('download-progress', (progress) => {
-      this.isDownloading = true;
-      this.isChecking = false;
-
-      this.sendUpdateProgress({
-        percent: progress.percent,
-        transferred: progress.transferred,
-        total: progress.total,
-        bytesPerSecond: progress.bytesPerSecond,
-      });
-
-      this.sendUpdateStatus(
-        `Downloading update... ${Math.round(progress.percent)}%`,
-        'downloading',
-        { progress }
+      this.checkTimer = setInterval(
+        () => this.checkForUpdates({ silent: true }),
+        CHECK_INTERVAL_MS
       );
-    });
-
-    autoUpdater.on('update-downloaded', async (info) => {
-      this.isDownloading = false;
-      this.isChecking = false;
-
-      this.sendUpdateStatus(
-        `Update ready to install: ${info.version}`,
-        'ready',
-        { version: info.version }
-      );
-
-      if (this.pendingQuit) {
-        autoUpdater.quitAndInstall();
-        return;
-      }
-
-      const selectedLanguage = localStorage.getItem('selectedLanguage') || 'en';
-      const translations = await this.getTranslations(selectedLanguage);
-
-      const bannerData = {
-        content: `${translations.settings.updateAvailable} ${info.version}`,
-        primaryText: translations.settings.installNow,
-        secondaryText: translations.settings.later,
-        version: info.version,
-      };
-
-      this.showUpdateBanner(bannerData);
-    });
-
-    autoUpdater.on('error', (error) => {
-      console.error('Auto-updater error:', error);
-      this.isChecking = false;
-      this.isDownloading = false;
-      this.pendingQuit = false;
-
-      this.sendUpdateStatus('Error checking for updates', 'error', {
-        error: error.message,
-      });
-    });
-  }
-
-  async showUpdateBanner(bannerData) {
-    const mainWindow = this.windowManager.getWindow();
-    if (mainWindow && mainWindow.webContents) {
-      try {
-        await mainWindow.webContents.executeJavaScript(`
-          if (window.handleUpdateBanner) {
-            window.handleUpdateBanner(${JSON.stringify(bannerData)});
-            true;
-          } else {
-            false;
-          }
-        `);
-      } catch (error) {
-        console.error('Error showing update banner:', error);
-
-        this.pendingBannerData = bannerData;
-      }
-    } else {
-      this.pendingBannerData = bannerData;
     }
   }
 
   registerIPCHandlers() {
-    ipcMain.answerRenderer('renderer-ready', () => {
-      if (this.pendingBannerData) {
-        this.showUpdateBanner(this.pendingBannerData);
-        this.pendingBannerData = null;
-      }
-      return { success: true };
-    });
+    ipcMain.answerRenderer('renderer-ready', () => ({ success: true }));
 
-    ipcMain.answerRenderer('check-for-updates', async () => {
-      return await this.checkForUpdates();
-    });
+    ipcMain.answerRenderer('check-for-updates', () => this.checkForUpdates());
 
-    ipcMain.answerRenderer('download-update', () => {
-      if (!this.isDownloading) {
-        this.isDownloading = true;
-        autoUpdater.downloadUpdate();
-        return { success: true };
-      }
-      return { success: false, error: 'Download already in progress' };
-    });
+    ipcMain.answerRenderer('open-update-page', () => this.openReleasePage());
 
-    ipcMain.answerRenderer('install-update', () => {
-      autoUpdater.quitAndInstall();
-      return { success: true };
-    });
+    // Kept for the old renderer calls: opening the page is all this app can do
+    // for deb, rpm and Flatpak, because the package manager installs them.
+    ipcMain.answerRenderer('download-update', () => this.openReleasePage());
+    ipcMain.answerRenderer('install-update', () => this.openReleasePage());
 
     ipcMain.answerRenderer('toggle-auto-update', (enabled) => {
-      this.autoUpdateEnabled = enabled;
+      if (this.updatesDisabled) {
+        return { success: false, error: 'Updates are disabled in this build' };
+      }
+
+      this.autoUpdateEnabled = Boolean(enabled);
+
+      if (this.checkTimer) clearInterval(this.checkTimer);
+      this.checkTimer = null;
+      if (this.autoUpdateEnabled) {
+        this.checkTimer = setInterval(
+          () => this.checkForUpdates({ silent: true }),
+          CHECK_INTERVAL_MS
+        );
+      }
 
       try {
-        localStorage.setItem('autoUpdateEnabled', JSON.stringify(enabled));
-        return { success: true, enabled };
+        localStorage.setItem(
+          'autoUpdateEnabled',
+          JSON.stringify(this.autoUpdateEnabled)
+        );
+        return { success: true, enabled: this.autoUpdateEnabled };
       } catch (error) {
         console.error('Error saving auto-update preference:', error);
         return { success: false, error: error.message };
@@ -222,111 +177,156 @@ export class AutoUpdater {
     });
 
     ipcMain.answerRenderer('get-auto-update-status', () => {
-      return this.autoUpdateEnabled;
+      return this.autoUpdateEnabled && !this.updatesDisabled;
     });
 
-    ipcMain.answerRenderer('is-update-downloading', () => {
-      return this.isDownloading;
-    });
+    ipcMain.answerRenderer('is-update-downloading', () => false);
 
-    ipcMain.answerRenderer('get-update-info', () => {
-      return {
-        isChecking: this.isChecking,
-        isDownloading: this.isDownloading,
-        currentVersion: this.currentVersion,
-        availableVersion: this.availableVersion,
-        autoUpdateEnabled: this.autoUpdateEnabled,
-        isBusy: this.isBusy,
-      };
-    });
+    ipcMain.answerRenderer('get-update-info', () => ({
+      isChecking: this.isChecking,
+      isDownloading: false,
+      currentVersion: this.currentVersion,
+      availableVersion: this.availableVersion,
+      autoUpdateEnabled: this.autoUpdateEnabled,
+      updatesDisabled: this.updatesDisabled,
+      updatesDisabledReason: this.updatesDisabledReason,
+      isBusy: this.isBusy,
+    }));
   }
 
-  async checkForUpdates() {
-    if (!UPDATES_ENABLED) {
-      return { success: false, error: 'Updates are disabled in this build.' };
+  async checkForUpdates({ silent = false } = {}) {
+    if (this.updatesDisabled) {
+      return {
+        success: false,
+        disabled: true,
+        reason: this.updatesDisabledReason,
+      };
     }
 
-    if (!this.isChecking && !this.isDownloading) {
-      this.isChecking = true;
-      try {
-        const result = await autoUpdater.checkForUpdates();
-        return { success: true, result };
-      } catch (error) {
-        console.error('Error checking for updates:', error);
-        this.isChecking = false;
-        this.sendUpdateStatus('Error checking for updates', 'error', {
-          error: error.message,
-        });
-        return { success: false, error: error.message };
-      }
-    } else {
+    if (this.isChecking) {
       return { success: false, error: 'Update check already in progress' };
     }
+
+    this.currentVersion =
+      process.env.OTTER_NOTES_VERSION_OVERRIDE || app.getVersion();
+
+    const skipVersion = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('skippedUpdateVersion') || 'null');
+      } catch {
+        return null;
+      }
+    })();
+
+    this.isChecking = true;
+    console.log(`[Updater] Checking GitHub. Local version: ${this.currentVersion}`);
+    this.sendUpdateStatus('Checking for updates...', 'checking');
+
+    try {
+      const release = await fetchLatestRelease();
+      const version = (release.tag_name || release.name || '').replace(/^v/i, '');
+      this.isChecking = false;
+
+      console.log(`[Updater] Latest release on GitHub: ${version || 'none'}`);
+
+      if (!version || !isNewerVersion(version, this.currentVersion)) {
+        this.sendUpdateStatus('You have the latest version', 'not-available', {
+          version: this.currentVersion,
+        });
+        return { success: true, available: false, version: this.currentVersion };
+      }
+
+      this.availableVersion = version;
+      this.releaseUrl = release.html_url || RELEASES_PAGE;
+
+      this.sendUpdateStatus(`Update available: ${version}`, 'available', {
+        version,
+        url: this.releaseUrl,
+      });
+
+      if (!silent && version !== skipVersion) {
+        console.log(`[Updater] Prompting for version ${version}`);
+        this.promptUpdate(version, release).catch((error) => {
+          console.error('[Updater] Prompt failed:', error);
+        });
+      }
+
+      return { success: true, available: true, version, url: this.releaseUrl };
+    } catch (error) {
+      this.isChecking = false;
+      console.error('Error checking for updates:', error);
+      this.sendUpdateStatus('Error checking for updates', 'error', {
+        error: error.message,
+      });
+      return { success: false, error: error.message };
+    }
   }
 
-  /**
-   * Send update status to renderer using better-ipc
-   * @param {string} message - Status message
-   * @param {string} type - Status type ('checking', 'available', 'not-available', 'downloading', 'ready', 'error')
-   * @param {object} extra - Additional data
-   */
+  async promptUpdate(version, release) {
+    // One prompt per version. A second check can run while the dialog is open.
+    if (this.promptedVersion === version) return;
+    this.promptedVersion = version;
+
+    const window = this.windowManager?.getWindow();
+    const notes = (release.body || '').trim().split('\n').slice(0, 12).join('\n');
+
+    const { response } = await dialog.showMessageBox(window || undefined, {
+      type: 'info',
+      buttons: ['Open download page', 'Later', "Don't tell me again"],
+      defaultId: 0,
+      cancelId: 1,
+      title: 'Otter Notes update',
+      message: `Otter Notes ${version} is available.`,
+      detail: `You have version ${this.currentVersion}${
+        notes ? `\n\n${notes}` : ''
+      }`,
+      noLink: true,
+    }).finally(() => {
+      this.promptedVersion = null;
+    });
+
+    if (response === 0) {
+      await this.openReleasePage();
+      return;
+    }
+
+    if (response === 2) {
+      try {
+        localStorage.setItem('skippedUpdateVersion', JSON.stringify(version));
+      } catch (error) {
+        console.error('[Updater] Could not save skipped version:', error);
+      }
+    }
+  }
+
+  async openReleasePage() {
+    const url = this.releaseUrl || RELEASES_PAGE;
+    await shell.openExternal(url);
+    return { success: true, url };
+  }
+
   async sendUpdateStatus(message, type, extra = {}) {
-    const statusData = {
+    const payload = {
       message,
       type,
       timestamp: new Date().toISOString(),
       ...extra,
     };
 
+    const window = this.windowManager?.getWindow();
+
     try {
-      await ipcMain.callFocusedRenderer('update-status-changed', statusData);
+      if (window?.webContents) {
+        await ipcMain.callRenderer(
+          window.webContents,
+          'update-status-changed',
+          payload
+        );
+        return;
+      }
+      await ipcMain.callFocusedRenderer('update-status-changed', payload);
     } catch (error) {
       console.error('Error sending update status to renderer:', error);
-    }
-  }
-
-  /**
-   * Send update progress to renderer using better-ipc
-   * @param {object} progress - Progress data
-   */
-  async sendUpdateProgress(progress) {
-    try {
-      await ipcMain.callFocusedRenderer('update-progress-changed', progress);
-    } catch (error) {
-      console.error('Error sending update progress to renderer:', error);
-    }
-  }
-
-  async getTranslations(lang = 'en') {
-    const supportedLangs = [
-      'en',
-      'de',
-      'es',
-      'fr',
-      'it',
-      'nl',
-      'tr',
-      'ru',
-      'uk',
-      'zh',
-    ];
-    if (!supportedLangs.includes(lang)) lang = 'en';
-
-    try {
-      const translations = await import(
-        `../../../renderer/src/assets/locales/${lang}.json`
-      );
-      return translations.default;
-    } catch (error) {
-      console.error(
-        `Failed to load translations for ${lang}, falling back to English.`,
-        error
-      );
-
-      const fallback = await import(
-        `../../../renderer/src/assets/locales/en.json`
-      );
-      return fallback.default;
     }
   }
 }

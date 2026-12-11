@@ -65,6 +65,27 @@ Why this is acceptable here:
 
 Do not add `--no-sandbox`. That switch turns off the renderer sandbox too.
 
+## Automatic updates
+
+The app asks GitHub for the latest release on start and every 24 hours. If a
+newer version exists, it shows a prompt with three buttons: open the download
+page, later, or do not ask again for that version. It never installs anything
+by itself, because a deb or rpm must go through the package manager.
+
+### Turn updates off (distribution maintainers)
+
+Start the app with `OTTER_NOTES_DISABLE_UPDATES=1`. The app then makes no network
+request to GitHub, and the About page says that updates come from the package
+manager. Put the variable in your launcher script or desktop file.
+
+Flatpak builds are off by default, because `flatpak update` owns them.
+
+Example launcher for a distribution package:
+
+```sh
+exec env OTTER_NOTES_DISABLE_UPDATES=1 "/opt/Otter Notes/otter-notes" "$@"
+```
+
 ## Backlog
 
 `docs/upstream-bugs.md` lists the 161 issues reported against Beaver Notes 4.x

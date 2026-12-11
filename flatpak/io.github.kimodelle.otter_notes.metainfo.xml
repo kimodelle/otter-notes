@@ -38,6 +38,17 @@
   <url type="bugtracker">https://github.com/kimodelle/otter-notes/issues</url>
   <url type="vcs-browser">https://github.com/kimodelle/otter-notes</url>
   <releases>
+    <release version="4.4.2" date="2026-12-11">
+      <url type="details">https://github.com/kimodelle/otter-notes/releases/tag/v4.4.2</url>
+      <description>
+        <p>Update check and maintainer switch.</p>
+        <ul>
+          <li>Checks GitHub releases on start and every 24 hours</li>
+          <li>Prompt with the download page, no silent install</li>
+          <li>OTTER_NOTES_DISABLE_UPDATES=1 turns the check off</li>
+        </ul>
+      </description>
+    </release>
     <release version="4.4.1" date="2026-12-11">
       <url type="details">https://github.com/kimodelle/otter-notes/releases/tag/v4.4.1</url>
       <description>
