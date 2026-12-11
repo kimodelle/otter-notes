@@ -20,11 +20,14 @@ Build a package from this repository:
 ```bash
 npx -y yarn@1.22.22 install
 npx -y yarn@1.22.22 build
-npx electron-builder --linux AppImage deb
+npx electron-builder --config electron-builder.config.cjs --linux AppImage
 ```
 
-The files land in `dist/`. Run the AppImage, or install the `.deb` with
-`sudo apt install ./dist/*.deb`.
+The files land in `dist/`. Make the AppImage executable and run it.
+
+For a `.deb`, use the same command with `--linux deb`, or add `deb` to the
+target list. The `.deb` target needs `libcrypt.so.1` inside the build tool
+(`libxcrypt-compat` on Arch and Artix). On a Debian host it works directly.
 
 ## Where your notes live
 
