@@ -61,3 +61,8 @@ types/env.d.ts
 .DS_Store
 *.development
 .env.development
+
+# Flatpak build output
+flatpak/build
+flatpak/repo
+flatpak/.flatpak-builder

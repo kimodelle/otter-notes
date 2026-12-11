@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Otter Notes
+Comment=Private, local-first notes
+Exec=otter-notes.sh %U
+Icon=io.github.kimodelle.otter_notes
+Terminal=false
+Type=Application
+Categories=Office;Utility;
+MimeType=application/x-beaver-notes;
+StartupWMClass=Otter Notes
