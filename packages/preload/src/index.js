@@ -28,6 +28,11 @@ const api = {
     closeFnList.every((f) => f !== fn) && closeFnList.push(fn),
   onFileOpened: (callback) =>
     ipcRenderer.on('file-opened', (event, path) => callback(path)),
+  onUpdateStatus: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('update-status-changed', listener);
+    return () => ipcRenderer.off('update-status-changed', listener);
+  },
 };
 
 // Expose API to the main world

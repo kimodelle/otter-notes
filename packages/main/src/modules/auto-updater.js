@@ -100,16 +100,11 @@ export class AutoUpdater {
     this.autoUpdateEnabled = true;
     this.updatesDisabledReason = updatesDisabledReason();
     this.isChecking = false;
-    this.isDownloading = false;
     this.currentVersion = app.getVersion();
-    this.availableVersion = null;
     this.releaseUrl = null;
+    this.status = null;
     this.checkTimer = null;
     this.promptedVersion = null;
-  }
-
-  get isBusy() {
-    return this.isChecking;
   }
 
   get updatesDisabled() {
@@ -120,7 +115,7 @@ export class AutoUpdater {
     this.windowManager = windowManager;
     this.registerIPCHandlers();
 
-    if (process.env.MODE === 'development') return;
+    if (import.meta.env.MODE === 'development') return;
 
     if (this.updatesDisabled) {
       this.autoUpdateEnabled = false;
@@ -146,13 +141,11 @@ export class AutoUpdater {
   }
 
   registerIPCHandlers() {
-    ipcMain.answerRenderer('renderer-ready', () => ({ success: true }));
-
     ipcMain.answerRenderer('check-for-updates', () => this.checkForUpdates());
 
     ipcMain.answerRenderer('open-update-page', () => this.openReleasePage());
 
-    ipcMain.answerRenderer('toggle-auto-update', (enabled) => {
+    ipcMain.answerRenderer('toggle-auto-update', async (enabled) => {
       if (this.updatesDisabled) {
         return { success: false, error: 'Updates are disabled in this build' };
       }
@@ -169,7 +162,7 @@ export class AutoUpdater {
       }
 
       try {
-        localStorage.setItem(
+        await localStorage.setItem(
           'autoUpdateEnabled',
           JSON.stringify(this.autoUpdateEnabled)
         );
@@ -184,17 +177,10 @@ export class AutoUpdater {
       return this.autoUpdateEnabled && !this.updatesDisabled;
     });
 
-    ipcMain.answerRenderer('is-update-downloading', () => false);
-
     ipcMain.answerRenderer('get-update-info', () => ({
-      isChecking: this.isChecking,
-      isDownloading: false,
-      currentVersion: this.currentVersion,
-      availableVersion: this.availableVersion,
       autoUpdateEnabled: this.autoUpdateEnabled,
       updatesDisabled: this.updatesDisabled,
-      updatesDisabledReason: this.updatesDisabledReason,
-      isBusy: this.isBusy,
+      status: this.status,
     }));
   }
 
@@ -213,13 +199,14 @@ export class AutoUpdater {
 
     this.currentVersion = getLocalVersion();
 
-    const skipVersion = (() => {
-      try {
-        return JSON.parse(localStorage.getItem('skippedUpdateVersion') || 'null');
-      } catch {
-        return null;
-      }
-    })();
+    let skipVersion = null;
+    try {
+      skipVersion = JSON.parse(
+        (await localStorage.getItem('skippedUpdateVersion')) || 'null'
+      );
+    } catch {
+      skipVersion = null;
+    }
 
     this.isChecking = true;
     console.log(`[Updater] Checking GitHub. Local version: ${this.currentVersion}`);
@@ -233,19 +220,13 @@ export class AutoUpdater {
       console.log(`[Updater] Latest release on GitHub: ${version || 'none'}`);
 
       if (!version || !isNewerVersion(version, this.currentVersion)) {
-        this.sendUpdateStatus('You have the latest version', 'not-available', {
-          version: this.currentVersion,
-        });
+        this.sendUpdateStatus('You have the latest version', 'not-available');
         return { success: true, available: false, version: this.currentVersion };
       }
 
-      this.availableVersion = version;
       this.releaseUrl = release.html_url || RELEASES_PAGE;
 
-      this.sendUpdateStatus(`Update available: ${version}`, 'available', {
-        version,
-        url: this.releaseUrl,
-      });
+      this.sendUpdateStatus(`Update available: ${version}`, 'available');
 
       if (!silent && version !== skipVersion) {
         console.log(`[Updater] Prompting for version ${version}`);
@@ -258,9 +239,7 @@ export class AutoUpdater {
     } catch (error) {
       this.isChecking = false;
       console.error('Error checking for updates:', error);
-      this.sendUpdateStatus('Error checking for updates', 'error', {
-        error: error.message,
-      });
+      this.sendUpdateStatus('Error checking for updates', 'error');
       return { success: false, error: error.message };
     }
   }
@@ -272,8 +251,7 @@ export class AutoUpdater {
 
     const window = this.windowManager?.getWindow();
     const notes = (release.body || '').trim().split('\n').slice(0, 12).join('\n');
-
-    const { response } = await dialog.showMessageBox(window || undefined, {
+    const options = {
       type: 'info',
       buttons: ['Open download page', 'Later', "Don't tell me again"],
       defaultId: 0,
@@ -284,7 +262,13 @@ export class AutoUpdater {
         notes ? `\n\n${notes}` : ''
       }`,
       noLink: true,
-    }).finally(() => {
+    };
+
+    const { response } = await (
+      window
+        ? dialog.showMessageBox(window, options)
+        : dialog.showMessageBox(options)
+    ).finally(() => {
       this.promptedVersion = null;
     });
 
@@ -295,7 +279,10 @@ export class AutoUpdater {
 
     if (response === 2) {
       try {
-        localStorage.setItem('skippedUpdateVersion', JSON.stringify(version));
+        await localStorage.setItem(
+          'skippedUpdateVersion',
+          JSON.stringify(version)
+        );
       } catch (error) {
         console.error('[Updater] Could not save skipped version:', error);
       }
@@ -308,24 +295,11 @@ export class AutoUpdater {
     return { success: true, url };
   }
 
-  async sendUpdateStatus(message, type, extra = {}) {
-    const payload = {
-      message,
-      type,
-      timestamp: new Date().toISOString(),
-      ...extra,
-    };
-
+  sendUpdateStatus(message, type) {
+    this.status = { message, type };
     const window = this.windowManager?.getWindow();
-
-    try {
-      if (window?.webContents) {
-        await ipcMain.callRenderer(window, 'update-status-changed', payload);
-        return;
-      }
-      await ipcMain.callFocusedRenderer('update-status-changed', payload);
-    } catch (error) {
-      console.error('Error sending update status to renderer:', error);
+    if (window && !window.isDestroyed() && window.webContents) {
+      window.webContents.send('update-status-changed', this.status);
     }
   }
 }

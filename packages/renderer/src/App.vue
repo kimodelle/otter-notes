@@ -6,19 +6,6 @@
     class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"
   ></div>
 
-  <div
-    v-show="updateBanner.show"
-    class="flex fixed bottom-0 mx-auto align-center items-center w-full z-50"
-  >
-    <ui-banner
-      :content="updateBanner.content"
-      :primary-text="updateBanner.primaryText"
-      :secondary-text="updateBanner.secondaryText"
-      @button-1="handleUpdateInstall"
-      @button-2="handleUpdateDismiss"
-    />
-  </div>
-
   <main v-if="retrieved" :class="{ 'pl-16 print:p-2': !store.inReaderMode }">
     <router-view />
   </main>
@@ -61,15 +48,6 @@ export default {
     const labelStore = useLabelStore();
     const retrieved = ref(false);
 
-    // Update banner state
-    const updateBanner = reactive({
-      show: false,
-      content: '',
-      primaryText: '',
-      secondaryText: '',
-      version: '',
-    });
-
     const appStore = useAppStore();
 
     const selectedFont = appStore.setting.selectedFont;
@@ -99,32 +77,6 @@ export default {
     };
     const translations = ref({ dialog: {}, settings: {} });
 
-    // Handle update banner actions
-    const handleUpdateInstall = () => {
-      window.electron.ipcRenderer.callMain('open-update-page');
-      updateBanner.show = false;
-    };
-
-    const handleUpdateDismiss = () => {
-      updateBanner.show = false;
-    };
-
-    // Listen for update banner events
-    const setupUpdateListeners = () => {
-      if (window.electron && window.electron.ipcRenderer) {
-        const handleUpdateBanner = (bannerData) => {
-          updateBanner.content = bannerData.content;
-          updateBanner.primaryText = bannerData.primaryText;
-          updateBanner.secondaryText = bannerData.secondaryText;
-          updateBanner.version = bannerData.version;
-          updateBanner.show = true;
-        };
-
-        // Store the handler so we can access it
-        window.handleUpdateBanner = handleUpdateBanner;
-      }
-    };
-
     onMounted(async () => {
       await useTranslation().then((trans) => {
         if (trans) {
@@ -150,18 +102,6 @@ export default {
         Mousetrap.bind('ctrl+0', () => {
           setZoom(1.0);
         });
-      }
-
-      setupUpdateListeners();
-
-      // Notify main process that renderer is ready
-      try {
-        await window.electron.ipcRenderer.callMain('renderer-ready');
-      } catch (error) {
-        console.error(
-          'Error notifying main process that renderer is ready:',
-          error
-        );
       }
 
       // Check for updates if auto-update is enabled
@@ -255,9 +195,6 @@ export default {
       retrieved,
       zoom,
       appStore,
-      updateBanner,
-      handleUpdateInstall,
-      handleUpdateDismiss,
     };
   },
 };

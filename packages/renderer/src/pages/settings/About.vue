@@ -108,7 +108,7 @@
 </template>
 
 <script>
-import { onMounted, ref, shallowReactive } from 'vue';
+import { onMounted, onUnmounted, ref, shallowReactive } from 'vue';
 import { useTranslation } from '@/composable/translations';
 import { useAppStore } from '@/store/app';
 
@@ -142,7 +142,6 @@ export default {
       autoUpdateEnabled: true,
       isProcessing: false,
       updateStatus: null,
-      updateProgress: null,
       updateStatusType: 'idle',
       updatesDisabled: false,
     });
@@ -198,33 +197,12 @@ export default {
       }
     };
 
-    const setupListeners = () => {
-      const ipc = window.electron?.ipcRenderer;
-      if (!ipc) return;
-
-      ipc.answerMain('update-status-changed', (data) => {
-        state.updateStatus = data.message;
-        state.updateStatusType = data.type;
-        state.isProcessing = ['checking', 'downloading'].includes(data.type);
-        if (data.type !== 'downloading') state.updateProgress = null;
-        return 'received';
-      });
-
-      ipc.answerMain('update-progress-changed', ({ percent }) => {
-        state.updateProgress = percent;
-        state.updateStatusType = 'downloading';
-        state.updateStatus = `Downloading ${Math.round(percent)}%`;
-        state.isProcessing = true;
-        return 'received';
-      });
-    };
+    let unsubscribeStatus = null;
 
     const getUpdateIcon = () =>
       ({
         checking: 'riLoader4Line',
         available: 'riDownloadLine',
-        downloading: 'riDownload2Line',
-        ready: 'riRestartLine',
         'not-available': 'riCheckLine',
         error: 'riErrorWarningLine',
       }[state.updateStatusType] || 'riRefreshLine');
@@ -243,26 +221,30 @@ export default {
           translations.value = trans;
         }
       });
-      setupListeners();
       const ipc = window.electron?.ipcRenderer;
-      if (ipc) {
-        let info = null;
-        try {
-          Object.assign(state, await ipc.callMain('app:info'));
-          info = await ipc.callMain('get-update-info');
-          state.autoUpdateEnabled = Boolean(info?.autoUpdateEnabled);
-          state.updatesDisabled = Boolean(info?.updatesDisabled);
-        } catch (e) {
-          console.error('IPC error:', e);
-        }
+      if (!ipc) return;
 
-        // Show the result of the start-up check without a second request.
-        if (info?.availableVersion) {
-          state.updateStatus = `Update available: ${info.availableVersion}`;
-          state.updateStatusType = 'available';
+      unsubscribeStatus = window.electron.onUpdateStatus?.((data) => {
+        state.updateStatus = data.message;
+        state.updateStatusType = data.type;
+        state.isProcessing = data.type === 'checking';
+      });
+
+      try {
+        Object.assign(state, await ipc.callMain('app:info'));
+        const info = await ipc.callMain('get-update-info');
+        state.autoUpdateEnabled = Boolean(info?.autoUpdateEnabled);
+        state.updatesDisabled = Boolean(info?.updatesDisabled);
+        if (info?.status) {
+          state.updateStatus = info.status.message;
+          state.updateStatusType = info.status.type;
         }
+      } catch (e) {
+        console.error('IPC error:', e);
       }
     });
+
+    onUnmounted(() => unsubscribeStatus?.());
 
     return {
       state,
