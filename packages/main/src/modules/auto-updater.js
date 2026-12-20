@@ -41,6 +41,15 @@ function isNewerVersion(remote, local) {
   return false;
 }
 
+/** Test hook. Release builds always use the real app version. */
+function getLocalVersion() {
+  const override =
+    import.meta.env.MODE !== 'production'
+      ? process.env.OTTER_NOTES_VERSION_OVERRIDE
+      : null;
+  return override || app.getVersion();
+}
+
 function fetchLatestRelease() {
   return new Promise((resolve, reject) => {
     const request = net.request({ url: RELEASE_API, method: 'GET' });
@@ -143,11 +152,6 @@ export class AutoUpdater {
 
     ipcMain.answerRenderer('open-update-page', () => this.openReleasePage());
 
-    // Kept for the old renderer calls: opening the page is all this app can do
-    // for deb, rpm and Flatpak, because the package manager installs them.
-    ipcMain.answerRenderer('download-update', () => this.openReleasePage());
-    ipcMain.answerRenderer('install-update', () => this.openReleasePage());
-
     ipcMain.answerRenderer('toggle-auto-update', (enabled) => {
       if (this.updatesDisabled) {
         return { success: false, error: 'Updates are disabled in this build' };
@@ -207,8 +211,7 @@ export class AutoUpdater {
       return { success: false, error: 'Update check already in progress' };
     }
 
-    this.currentVersion =
-      process.env.OTTER_NOTES_VERSION_OVERRIDE || app.getVersion();
+    this.currentVersion = getLocalVersion();
 
     const skipVersion = (() => {
       try {
@@ -317,11 +320,7 @@ export class AutoUpdater {
 
     try {
       if (window?.webContents) {
-        await ipcMain.callRenderer(
-          window.webContents,
-          'update-status-changed',
-          payload
-        );
+        await ipcMain.callRenderer(window, 'update-status-changed', payload);
         return;
       }
       await ipcMain.callFocusedRenderer('update-status-changed', payload);

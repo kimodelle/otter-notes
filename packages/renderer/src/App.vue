@@ -101,7 +101,7 @@ export default {
 
     // Handle update banner actions
     const handleUpdateInstall = () => {
-      window.electron.ipcRenderer.callMain('install-update');
+      window.electron.ipcRenderer.callMain('open-update-page');
       updateBanner.show = false;
     };
 

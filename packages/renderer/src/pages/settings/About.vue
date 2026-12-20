@@ -178,15 +178,10 @@ export default {
       }
     };
 
-    const downloadUpdate = openUpdatePage;
-
-    const installUpdate = openUpdatePage;
-
     const handleUpdateAction = () => {
       const type = state.updateStatusType;
       if (['idle', 'not-available', 'error'].includes(type)) checkForUpdates();
-      else if (type === 'available') downloadUpdate();
-      else if (type === 'ready') installUpdate();
+      else if (type === 'available') openUpdatePage();
     };
 
     const toggleAutoUpdate = async () => {

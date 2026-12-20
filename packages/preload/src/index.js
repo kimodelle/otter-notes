@@ -34,21 +34,8 @@ const api = {
 if (import.meta.env.MODE !== 'test') {
   contextBridge.exposeInMainWorld(apiKey, api);
 } else {
-  const deepFreeze = (obj) => {
-    if (typeof obj === 'object' && obj !== null) {
-      Object.keys(obj).forEach((prop) => {
-        const val = obj[prop];
-        if (
-          (typeof val === 'object' || typeof val === 'function') &&
-          !Object.isFrozen(val)
-        ) {
-          deepFreeze(val);
-        }
-      });
-    }
-    return Object.freeze(obj);
-  };
-
-  deepFreeze(api);
+  // Freeze only the API object. Its Electron and Node values contain cycles
+  // and internal state, so freezing them breaks the preload and the renderer.
+  Object.freeze(api);
   window[apiKey] = api;
 }
